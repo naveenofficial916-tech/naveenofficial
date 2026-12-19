@@ -111,10 +111,21 @@ R.forEach((r,i)=>{
   dr.append(s);
 });
 
-const cio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add("v")}),{root:$("#room"),threshold:.15});
+const roomEl=$("#room");
+const cio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("v");cio.unobserve(e.target)}}),{root:roomEl,rootMargin:"180px 0px",threshold:.01});
+
+function revealRoomCards(){
+  const rh=roomEl.clientHeight||innerHeight;
+  $$(".cd, .sk-card").forEach(c=>{
+    const r=c.getBoundingClientRect();
+    if(r.width>0&&r.top<rh+180)c.classList.add("v");
+  });
+}
+roomEl.addEventListener("scroll",revealRoomCards,{passive:true});
 
 function fill(i){
   const r=R[i];
+  cio.disconnect();
   $("#rt").textContent=r.n;
   $("#rd").textContent=r.d;
 
@@ -123,7 +134,7 @@ function fill(i){
 
   const featuredHtml=featured.map(p=>{
     const fullImg=p[6]||p[5];
-    const mediaHtml=`<div class="mk has-img" data-img="${fullImg}" data-title="${p[1]}"><img src="${p[5]}" alt="${p[1]}" loading="lazy"><span class="img-badge">${p[4]}</span></div>`;
+    const mediaHtml=`<div class="mk has-img" data-img="${fullImg}" data-title="${p[1]}"><img src="${p[5]}" alt="${p[1]}" decoding="async"><span class="img-badge">${p[4]}</span></div>`;
     return `<article class="cd"><div><span class="lb">${p[0]}</span><h3>${p[1]}</h3><div class="st">${p[2]}</div><p>${p[3]}</p></div>${mediaHtml}</article>`;
   }).join("");
 
@@ -131,13 +142,17 @@ function fill(i){
 
   $("#cards").innerHTML=featuredHtml+skillsHtml;
 
-  $$(".cd, .sk-card").forEach(c=>cio.observe(c));
   $$(".mk.has-img").forEach(el=>{
     el.onclick=()=>{
       openLightbox(el.dataset.img, el.dataset.title);
     };
   });
-  $("#room").scrollTop=0;
+  roomEl.scrollTop=0;
+  requestAnimationFrame(()=>{
+    $$(".cd, .sk-card").forEach(c=>cio.observe(c));
+    revealRoomCards();
+  });
+  setTimeout(revealRoomCards,120);
   $$("#nv a").forEach(a=>a.classList.toggle("on",a.dataset.r==i));
 }
 
@@ -715,7 +730,7 @@ fill=function(i){
   _origFill(i);
   setTimeout(()=>{
     document.querySelectorAll('.cd, .sk-card').forEach((c,j)=>{
-      c.style.transitionDelay=j*80+'ms';
+      c.style.transitionDelay=Math.min(j,3)*60+'ms';
     });
   },50);
 };
